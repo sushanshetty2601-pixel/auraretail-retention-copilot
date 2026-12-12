@@ -1,0 +1,36 @@
+# Environment & secrets (NEVER commit!)
+.env
+.env.*
+credentials/
+secrets/
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+
+# Real customer exports & ad-hoc CSV downloads (keep only synthetic sample fixtures)
+data/exports/
+exports/
+*bq-results*.csv
+*customer_export*.csv
+*retention_list*.csv
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Streamlit local secrets
+.streamlit/secrets.toml
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
