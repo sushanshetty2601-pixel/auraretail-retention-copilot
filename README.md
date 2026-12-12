@@ -6,6 +6,25 @@ AuraRetail Retention Copilot turns raw BigQuery ML `ML.EXPLAIN_PREDICT` churn sc
 
 ---
 
+## Learning Foundation & Challenge Context
+
+This project was developed as an independent extension of **Project 1: A Day in the Life of an Agentic Data Scientist**, part of the Google Cloud Agentic Data Science learning series featured in **Code Vipassana Skill Ville**.
+
+**Original Learning Resources:**
+- Original Repository: https://github.com/AbiramiSukumaran/project-01-data-science-agent
+- Original Agent Skill: https://github.com/AbiramiSukumaran/project-01-data-science-agent/blob/main/.agents/skills/auraretail-dsa-lab/SKILL.md
+- Technical Tutorial: https://medium.com/google-cloud/a-day-in-the-life-of-an-agentic-data-scientist-building-end-to-end-churn-revenue-models-with-the-949b79c624d8
+
+**My Extension:**
+
+Building on the original customer churn and revenue intelligence workflow, I developed **AuraRetail Retention Copilot** as an independent application.
+
+My contribution adds a consent-aware customer retention recommendation workflow, exposure estimation, customer-level churn explanations, an interactive Streamlit dashboard, and a dedicated Agent Skill.
+
+This repository is independently maintained and does not modify or submit a pull request to the original project.
+
+---
+
 ## Architecture
 
 ```mermaid
