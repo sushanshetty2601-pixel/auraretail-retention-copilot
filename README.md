@@ -78,6 +78,10 @@ auraretail-retention-copilot/
 │           └── SKILL.md                  # AI agent playbook for retention triage & safety rules
 ├── data/
 │   └── sample_bqml_predictions.csv       # Synthetic test fixture matching sql/retention_scoring.sql
+├── screenshots/
+│   ├── dashboard-overview.png            # Dashboard overview & KPI screenshot
+│   ├── consent-aware-table.png           # Risk breakdown & prioritized queue screenshot
+│   └── customer-explanation.png          # Customer-level explanation inspector screenshot
 ├── sql/
 │   └── retention_scoring.sql             # BigQuery ML.EXPLAIN_PREDICT query (high-spend >= $1,000)
 ├── src/
@@ -157,9 +161,19 @@ This project includes a dedicated Antigravity / AI agent skill at [`.agents/skil
 
 ---
 
-## Screenshot Instructions (For Challenge Submission)
+## Application Screenshots
 
-Capture these 3 screenshots after launching `streamlit run app.py` at [http://localhost:8501](http://localhost:8501):
-1. **Dashboard Overview & KPIs:** Full view showing the Human Review warning banner, KPI cards (including Lifetime-Spend Exposure Proxy), and Risk Category bar charts.
-2. **Consent-Aware Prioritized Table:** Filtered view demonstrating High-Risk customers where `email_opt_in = 0` routes to non-email channels (`Priority Support Callback` / `In-App / Account Portal`) instead of email.
-3. **Customer-Level Explanation Inspector:** Bottom inspector panel showing a selected customer's `churn_probability`, heuristic trigger reason, and parsed `top_feature_attributions` table.
+### Dashboard Overview
+![Dashboard Overview](screenshots/dashboard-overview.png)
+
+Shows the Streamlit dashboard loaded with `sample_bqml_predictions.csv` (12 customers), configurable High/Medium risk threshold sliders in the sidebar, the Human Review and Exposure Proxy disclaimer banner, and summary KPIs (`Filtered Customers`, `High Risk`, `Medium / Low Risk`, `Lifetime-Spend Exposure Proxy`, and `High Risk Email Blocked`).
+
+### Consent-Aware Customer Prioritization
+![Consent-Aware Prioritized Table](screenshots/consent-aware-table.png)
+
+Shows the **Customers by Risk Category** and **Lifetime-Spend Exposure Proxy (USD) by Risk** bar charts (highlighting 5 High-risk customers) above the **Prioritized Retention Queue (Human Review Required)** section, where customers are triaged by risk, exposure proxy, and `email_opt_in` consent.
+
+### Customer-Level Churn Explanation
+![Customer-Level Explanation Inspector](screenshots/customer-explanation.png)
+
+Shows the **Customer-Level Explanation Inspector** for `CUST-900001` (`churn_probability = 0.892`, High risk, `$3,420.50` net lifetime spend, `$3,051.09` exposure proxy), enforcing `Opt-Out / Missing (Email Blocked)`, routing to `Priority Support Callback`, and displaying the parsed `top_feature_attributions` drivers (`escalated_tickets`, `avg_csat_score`, and `recency_days`).
