@@ -1,6 +1,6 @@
 # AuraRetail Retention Copilot
 
-> **Skill Ville Challenge Project** — Consent-aware customer retention triage built on top of the AuraRetail BigQuery ML churn model (`gdp-event-l27oin.auraretail_ds.churn_boosted_tree_v1`).
+> **Skill Ville Challenge Project** — Consent-aware customer retention triage built on top of the AuraRetail BigQuery ML churn model (`YOUR_PROJECT_ID.auraretail_ds.churn_boosted_tree_v1`).
 
 AuraRetail Retention Copilot turns raw BigQuery ML `ML.EXPLAIN_PREDICT` churn scores into an auditable retention triage queue. It classifies customers into configurable risk tiers, calculates a **Lifetime-Spend Exposure Proxy**, explains churn drivers via `top_feature_attributions`, enforces `email_opt_in` consent, and outputs human-reviewed heuristic recommendations—all locally with **zero GCP API keys or service-account credentials required in the dashboard**.
 
@@ -9,26 +9,34 @@ AuraRetail Retention Copilot turns raw BigQuery ML `ML.EXPLAIN_PREDICT` churn sc
 ## Architecture
 
 ```mermaid
-flowchart LR
-    BQ["BigQuery ML Model\n(gdp-event-l27oin.auraretail_ds.churn_boosted_tree_v1)"] --> SQL["sql/retention_scoring.sql\nML.EXPLAIN_PREDICT on v_customer_churn_features\n(net_lifetime_spend_usd >= 1000)"]
-    SQL --> CSV["BigQuery CSV Export\n(or data/sample_bqml_predictions.csv)"]
-    CSV --> APP["Streamlit Dashboard (app.py)\n& Retention Engine (src/retention_engine.py)"]
-    APP --> TRIAGE["Risk Tiers, Exposure Proxy,\nConsent-Safe Heuristics & Top Drivers"]
-    TRIAGE --> HUMAN["Human Review & Approval\n(Download Filtered CSV)"]
+flowchart TD
+    A["BigQuery ML Churn Model (churn_boosted_tree_v1)"] --> B["ML.EXPLAIN_PREDICT (sql/retention_scoring.sql)"]
+    B --> C["Prediction CSV Export (or data/sample_bqml_predictions.csv)"]
+    C --> D["Retention Copilot (app.py and src/retention_engine.py)"]
+    D --> E["Risk Classification (High / Medium / Low)"]
+    E --> F["Lifetime-Spend Exposure Proxy"]
+    F --> G["Consent Validation (email_opt_in fail-closed)"]
+    G --> H["Retention Recommendations (Deterministic Heuristics)"]
+    H --> I["Mandatory Human Review"]
+    I --> J["Approved CSV Export"]
 ```
 
 ### Upstream AuraRetail Assets Referenced (Not Copied)
-This project integrates with the existing BigQuery objects created by AuraRetail Project 1:
-- **Project:** `gdp-event-l27oin`
+This project integrates with the existing BigQuery objects created by AuraRetail Project 1 in your Google Cloud project (`YOUR_PROJECT_ID`):
 - **Dataset:** `auraretail_ds`
-- **Model:** `churn_boosted_tree_v1` (`BOOSTED_TREE_CLASSIFIER`, `INPUT_LABEL_COLS = ['churned']`)
-- **Feature View:** `v_customer_churn_features` (with high-spend threshold `net_lifetime_spend_usd >= 1000`)
+- **Model:** `YOUR_PROJECT_ID.auraretail_ds.churn_boosted_tree_v1` (`BOOSTED_TREE_CLASSIFIER`, `INPUT_LABEL_COLS = ['churned']`)
+- **Feature View:** `YOUR_PROJECT_ID.auraretail_ds.v_customer_churn_features` (filtered to high-spend customers with `net_lifetime_spend_usd >= 1000`)
+
+### Configuring Your Google Cloud Project ID
+- [`sql/retention_scoring.sql`](sql/retention_scoring.sql) currently references the author's workshop project ID (`gdp-event-l27oin`) directly in its `MODEL` and `FROM` clauses (`gdp-event-l27oin.auraretail_ds.churn_boosted_tree_v1` and `gdp-event-l27oin.auraretail_ds.v_customer_churn_features`). The SQL file does **not** use runtime parameters or template variables.
+- **To run the scoring query in your own Google Cloud project:** open [`sql/retention_scoring.sql`](sql/retention_scoring.sql) (or paste it into BigQuery Studio) and manually replace `gdp-event-l27oin` with your own `YOUR_PROJECT_ID` before executing. Ensure `YOUR_PROJECT_ID.auraretail_ds.churn_boosted_tree_v1` and `YOUR_PROJECT_ID.auraretail_ds.v_customer_churn_features` already exist in that project.
+- **Local dashboard usage:** [`app.py`](app.py) operates solely on uploaded CSV files (or the bundled synthetic fixture [`data/sample_bqml_predictions.csv`](data/sample_bqml_predictions.csv)) and does not require any GCP project ID, API key, or service-account credentials.
 
 ---
 
 ## Key Safeguards & Methodology
 
-1. **Accurate `churn_probability` Derivation (`sql/retention_scoring.sql` & `src/retention_engine.py`):**
+1. **Accurate `churn_probability` Derivation ([`sql/retention_scoring.sql`](sql/retention_scoring.sql) & [`src/retention_engine.py`](src/retention_engine.py)):**
    In BigQuery ML binary classification, `probability` represents the probability of the *predicted class* (`predicted_churned`), not always class `1`. Both the SQL query and Python loader compute:
    - `churn_probability = probability` when `predicted_churned == 1`
    - `churn_probability = 1.0 - probability` when `predicted_churned == 0`
@@ -68,14 +76,13 @@ auraretail-retention-copilot/
 
 ## Installation & Running Locally
 
-### 1. Create Virtual Environment
+### 1. Create and Activate a Virtual Environment
 
 Windows PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
 ```
 
 macOS / Linux:
@@ -83,18 +90,25 @@ macOS / Linux:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
 ```
 
-### 2. Run Automated Tests
+### 2. Install Dependencies
+
+With your virtual environment active:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Run Automated Tests
 
 ```bash
 python -m pytest -v
 ```
 
-*(Or with standard library unittest: `python -m unittest discover -s tests -v`)*
+*(Alternatively, run with the Python standard library test runner: `python -m unittest discover -s tests -v`)*
 
-### 3. Launch Dashboard
+### 4. Launch the Streamlit Dashboard
 
 ```bash
 streamlit run app.py
@@ -102,19 +116,19 @@ streamlit run app.py
 
 Open [http://localhost:8501](http://localhost:8501) in your browser.
 
-No Google Cloud credentials or API keys are required to run the dashboard locally. By default, you can toggle **Load synthetic sample fixture** in the sidebar to evaluate the full interface immediately using `data/sample_bqml_predictions.csv`.
+No Google Cloud credentials or API keys are required to run the dashboard locally. By default, you can toggle **Load synthetic sample fixture** in the sidebar to evaluate the full interface immediately using [`data/sample_bqml_predictions.csv`](data/sample_bqml_predictions.csv).
 
 ---
 
 ## BigQuery → CSV → Dashboard Workflow
 
-1. Open **BigQuery Studio** in project `gdp-event-l27oin`.
-2. Run [`sql/retention_scoring.sql`](sql/retention_scoring.sql).
-   - Queries `gdp-event-l27oin.auraretail_ds.v_customer_churn_features` where `net_lifetime_spend_usd >= 1000`.
-   - Calls `ML.EXPLAIN_PREDICT` on `gdp-event-l27oin.auraretail_ds.churn_boosted_tree_v1` with `STRUCT(3 AS top_k_features)`.
+1. Open **BigQuery Studio** in your Google Cloud project (`YOUR_PROJECT_ID`).
+2. Copy [`sql/retention_scoring.sql`](sql/retention_scoring.sql), replace `gdp-event-l27oin` with `YOUR_PROJECT_ID`, and execute the query.
+   - Queries `YOUR_PROJECT_ID.auraretail_ds.v_customer_churn_features` where `net_lifetime_spend_usd >= 1000`.
+   - Calls `ML.EXPLAIN_PREDICT` on `YOUR_PROJECT_ID.auraretail_ds.churn_boosted_tree_v1` with `STRUCT(3 AS top_k_features)`.
    - Serializes `top_feature_attributions` via `TO_JSON_STRING(...)` for clean CSV export.
-3. Click **Save Results → CSV (local file)** in BigQuery Studio (keep real exports outside tracked Git paths; `.gitignore` ignores `exports/`, `data/exports/`, and `*bq-results*.csv`).
-4. In the Streamlit sidebar, upload your exported CSV, tune the **High** / **Medium** risk sliders, filter by region/tier/consent/spend, inspect `top_feature_attributions`, and click **Download Filtered Retention List (CSV)** for human approval.
+3. Click **Save Results → CSV (local file)** in BigQuery Studio (keep real exports outside tracked Git paths; [`.gitignore`](.gitignore) ignores `exports/`, `data/exports/`, and `*bq-results*.csv`).
+4. In the Streamlit sidebar at [http://localhost:8501](http://localhost:8501), upload your exported CSV, tune the **High** / **Medium** risk sliders, filter by region/tier/consent/spend, inspect `top_feature_attributions`, and click **Download Filtered Retention List (CSV)** for human review and approval.
 
 ---
 
@@ -126,7 +140,7 @@ This project includes a dedicated Antigravity / AI agent skill at [`.agents/skil
 
 ## Screenshot Instructions (For Challenge Submission)
 
-Capture these 3 screenshots after running `streamlit run app.py`:
+Capture these 3 screenshots after launching `streamlit run app.py` at [http://localhost:8501](http://localhost:8501):
 1. **Dashboard Overview & KPIs:** Full view showing the Human Review warning banner, KPI cards (including Lifetime-Spend Exposure Proxy), and Risk Category bar charts.
 2. **Consent-Aware Prioritized Table:** Filtered view demonstrating High-Risk customers where `email_opt_in = 0` routes to non-email channels (`Priority Support Callback` / `In-App / Account Portal`) instead of email.
 3. **Customer-Level Explanation Inspector:** Bottom inspector panel showing a selected customer's `churn_probability`, heuristic trigger reason, and parsed `top_feature_attributions` table.
