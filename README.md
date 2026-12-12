@@ -68,27 +68,40 @@ auraretail-retention-copilot/
 
 ## Installation & Running Locally
 
-### 1. Create a Virtual Environment & Install Dependencies
+### 1. Create Virtual Environment
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+macOS / Linux:
+
 ```bash
 python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
-
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run the Automated Tests
+### 2. Run Automated Tests
+
 ```bash
-pytest
+python -m pytest -v
 ```
+
 *(Or with standard library unittest: `python -m unittest discover -s tests -v`)*
 
-### 3. Launch the Streamlit Dashboard
+### 3. Launch Dashboard
+
 ```bash
 streamlit run app.py
 ```
+
+Open [http://localhost:8501](http://localhost:8501) in your browser.
+
 No Google Cloud credentials or API keys are required to run the dashboard locally. By default, you can toggle **Load synthetic sample fixture** in the sidebar to evaluate the full interface immediately using `data/sample_bqml_predictions.csv`.
 
 ---
